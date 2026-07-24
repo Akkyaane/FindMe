@@ -6,6 +6,8 @@ import questionnaires from "./questionnaires";
 
 const router = Router();
 
+router.get("/hello", (_, res) => res.json({ message: "Hello world!" }));
+
 router.use("/users", users);
 router.use("/questions", questions);
 router.use("/media", media);

@@ -1,44 +1,83 @@
-import { Request, Response, NextFunction } from "express";
 import User from "../entities/User";
 import jwt from "jsonwebtoken";
-import Cookies from "cookies";
 
-export async function requireAuth(req: Request, res: Response, next: NextFunction) {
-  const cookies = new Cookies(req, res);
-  const token = cookies.get("JWT Token");
+interface Payload {
+  data: number;
+}
 
+export enum CheckUserError {
+  MissingToken = "MISSING_TOKEN",
+  ExpiredToken = "EXPIRED_TOKEN",
+  InvalidToken = "INVALID_TOKEN",
+  UserNotFound = "USER_NOT_FOUND",
+  Unknown = "UNKNOWN",
+}
+
+export type CheckUserResult =
+  | { success: true; user: User }
+  | { success: false; error: CheckUserError; message: string };
+
+export async function checkUser(token?: string): Promise<CheckUserResult> {
   if (!token) {
-    return res.status(401).json({ message: "Authentification requise" });
+    return {
+      success: false,
+      error: CheckUserError.MissingToken,
+      message: "Le token est manquant.",
+    };
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "secret") as { data: number };
-    const user = await User.findOne({ where: { id: decoded.data } });
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || "secret");
 
-    if (!user) {
-      return res.status(401).json({ message: "Utilisateur introuvable" });
+    if (
+      typeof decoded !== "object" ||
+      decoded === null ||
+      typeof (decoded as Payload).data !== "number"
+    ) {
+      return {
+        success: false,
+        error: CheckUserError.InvalidToken,
+        message: "Le token est invalide. Veuillez vous reconnecter.",
+      };
     }
 
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: "Token invalide ou expiré" });
-  }
-}
+    const user = await User.findOne({ where: { id: (decoded as Payload).data } });
 
-export async function checkUser(token?: string) {
-  if (!token) {
-    return new Error("Token is missing");
-  }
+    if (!user) {
+      return {
+        success: false,
+        error: CheckUserError.UserNotFound,
+        message: "L'utilisateur est introuvable. Veuillez vous reconnecter.",
+      };
+    }
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || "secret") as {
-      data: number;
+    return {
+      success: true,
+      user,
     };
-
-    const user = await User.findOne({ where: { id: decoded.data } });
-
-    return user;
   } catch (error) {
-    return error;
+    if (error instanceof jwt.TokenExpiredError) {
+      return {
+        success: false,
+        error: CheckUserError.ExpiredToken,
+        message: "Le token a expiré. Veuillez vous reconnecter.",
+      };
+    }
+
+    if (error instanceof jwt.JsonWebTokenError) {
+      return {
+        success: false,
+        error: CheckUserError.InvalidToken,
+        message: "Le token est invalide. Veuillez vous reconnecter.",
+      };
+    }
+
+    return {
+      success: false,
+      error: CheckUserError.Unknown,
+      message: "Une erreur est survenue lors de la vérification du token : " + (error as Error).message,
+    };
   }
 }
+
+

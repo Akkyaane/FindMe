@@ -1,15 +1,23 @@
 import { Request, Response } from "express";
+import { QueryFailedError } from "typeorm";
 import User from "../entities/User";
 import bcrypt from "bcrypt";
 import { validate } from "class-validator";
-import { checkUser } from "../middlewares/UserMiddleware";
+import { checkUser, CheckUserError } from "../middlewares/UserMiddleware";
 import jwt from "jsonwebtoken";
 import Cookies from "cookies";
 
 export default class UserController {
+  private static generateToken(id: number) {
+    return jwt.sign({ data: id }, process.env.JWT_SECRET || "secret", {
+      expiresIn: "1d",
+    });
+  }
+
   public async signUp(req: Request, res: Response) {
     try {
       const user = new User();
+
       user.username = req.body.username;
       user.email = req.body.email;
       user.password = req.body.password;
@@ -18,118 +26,165 @@ export default class UserController {
 
       if (errors.length > 0) {
         return res.status(400).json({
-          message: "Validation failed.",
-          errors,
+          message:
+            "La validation des champs a échoué. Veuillez vérifier les informations fournies.",
+          errors: errors,
         });
       }
 
-      const existingUser = await User.findOne({ where: { email: user.email } });
+      const existing = await User.findOne({
+        where: [{ email: user.email }, { username: user.username }],
+      });
 
-      if (existingUser) {
-        return res.status(409).json({
-          message: "Un utilisateur avec cet email existe deja.",
-        });
+      if (existing) {
+        const message =
+          existing.email === user.email
+            ? "Cet email est déjà utilisé. Veuillez en utiliser un autre."
+            : "Ce nom d'utilisateur est déjà utilisé. Veuillez en choisir un autre.";
+        return res.status(409).json({ message });
       }
 
       user.password = await bcrypt.hash(req.body.password, 10);
 
       await user.save();
 
-      return res.status(201).json(user);
+      return res.status(201).json({
+        message: "L'utilisateur a été créé avec succès.",
+      });
     } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.message.includes("UNIQUE constraint failed")
+      ) {
+        return res.status(409).json({
+          message:
+            "Cet email ou nom d'utilisateur est déjà utilisé. Veuillez en choisir un autre.",
+        });
+      }
+      console.error("signUp:", error);
       return res.status(500).json({
-        message: "Erreur lors de la création de l'utilisateur",
-        error: error,
+        message:
+          "Une erreur est survenue lors de la création de l'utilisateur. Veuillez réessayer.",
       });
     }
   }
 
   public async signIn(req: Request, res: Response) {
     try {
-      if (!req.body.email || !req.body.password) {
-        return res
-          .status(400)
-          .json({ message: "Email et mot de passe requis" });
-      }
+      const { email, password } = req.body;
 
-      const user = await User.createQueryBuilder("user")
-        .addSelect("user.password")
-        .where("user.email = :email", { email: req.body.email })
-        .getOne();
-
-      if (!user) {
-        return res.status(401).json({ message: "Identifiants invalides" });
-      }
-
-      const isValid = await bcrypt.compare(req.body.password, user.password);
-
-      if (!isValid) {
-        return res.status(401).json({ message: "Identifiants invalides" });
+      if (!email || !password) {
+        return res.status(400).json({
+          message:
+            "Un email et un mot de passe sont requis. Veuillez les fournir.",
+        });
       }
 
       const cookies = new Cookies(req, res);
 
-      const decoded = await checkUser(cookies.get("JWT Token"));
+      const token = cookies.get("JWT Token");
 
-      if (
-        !cookies.get("JWT Token") ||
-        decoded instanceof jwt.TokenExpiredError ||
-        decoded instanceof jwt.JsonWebTokenError
-      ) {
-        const token = jwt.sign(
-          { data: user.id },
-          process.env.JWT_SECRET || "secret",
-          {
-            expiresIn: "1d",
-          },
-        );
+      if (token) {
+        const result = await checkUser(token);
 
-        cookies.set("JWT Token", token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-        });
+        if (!result.success && result.error === CheckUserError.Unknown) {
+          return res.status(500).json({
+            message:
+              "Une erreur est survenue lors de la vérification de l'utilisateur. Veuillez réessayer.",
+          });
+        }
 
-        return res
-          .status(200)
-          .json({ user, message: "Utilisateur connecté" });
-      } else {
-        return res
-          .status(200)
-          .json({ user: decoded, message: "Utilisateur déjà connecté" });
+        if (result.success && result.user.email === email) {
+          return res.status(200).json({
+            message: `Vous êtes déjà connecté en tant que ${result.user.username}.`,
+          });
+        }
       }
+
+      const user = await User.findOne({
+        where: { email },
+        select: { id: true, username: true, email: true, password: true },
+      });
+
+      const isValid = user && (await bcrypt.compare(password, user.password));
+
+      if (!isValid) {
+        return res.status(401).json({
+          message: "Les identifiants sont invalides. Veuillez réessayer.",
+        });
+      }
+
+      cookies.set("JWT Token", UserController.generateToken(user.id), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+      });
+
+      return res.status(200).json({
+        message: `Vous êtes connecté en tant que ${user.username}.`,
+      });
     } catch (error) {
-      return res
-        .status(500)
-        .json({ message: "Erreur lors de l'identification", error: error });
+      console.error("signIn:", error);
+      return res.status(500).json({
+        message:
+          "Une erreur est survenue lors de l'identification. Veuillez réessayer.",
+      });
     }
   }
 
   public async signOut(req: Request, res: Response) {
     try {
       const cookies = new Cookies(req, res);
-
       cookies.set("JWT Token", "", { maxAge: 0 });
 
-      return res.status(200).json({ message: "Utilisateur déconnecté" });
+      return res
+        .status(200)
+        .json({ message: "Vous êtes déconnecté avec succès." });
     } catch (error) {
-      return res.status(500).json({ message: "Erreur lors de la déconnexion", error: error });
+      console.error("signOut:", error);
+      return res.status(500).json({
+        message:
+          "Une erreur est survenue lors de la déconnexion. Veuillez réessayer.",
+      });
     }
   }
 
   public async delete(req: Request, res: Response) {
     try {
       const id = parseInt(req.params.id as string);
+
       if (isNaN(id)) {
-        return res.status(400).json({ message: "ID invalide" });
+        return res
+          .status(400)
+          .json({ message: "L'identifiant est invalide. Veuillez réessayer." });
       }
-      const user = await User.findOneBy({ id });
-      if (!user) {
-        return res.status(404).json({ message: "Utilisateur introuvable" });
+
+      const cookies = new Cookies(req, res);
+
+      const result = await checkUser(cookies.get("JWT Token"));
+
+      if (!result.success) {
+        return res.status(401).json({
+          message:
+            "Vous devez être connecté pour supprimer votre compte. Veuillez vous connecter.",
+        });
+      } else if (result.user.id !== id) {
+        return res.status(403).json({
+          message: "Vous n'êtes pas autorisé à supprimer ce compte.",
+        });
+      } else {
+        await result.user.remove();
+
+        return res
+          .status(200)
+          .json({ message: "L'utilisateur a été supprimé avec succès." });
       }
-      await User.delete(id);
-      return res.status(200).json({ message: "Utilisateur supprimé avec succès" });
     } catch (error) {
-      return res.status(500).json({ message: "Erreur lors de la suppression de l'utilisateur", error: error });
+      console.error("delete:", error);
+      return res.status(500).json({
+        message:
+          "Une erreur est survenue lors de la suppression de l'utilisateur. Veuillez réessayer.",
+      });
     }
   }
 }

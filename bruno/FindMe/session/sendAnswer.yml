@@ -1,0 +1,21 @@
+info:
+  name: sendAnswer
+  type: websocket
+  seq: 4
+
+websocket:
+  url: ws://localhost:3000
+  message:
+    type: json
+    data: |-
+      {
+        "type": "answer",
+        "userId": 1,
+        "gameId": "{{gameId}}",
+        "questionId": {{questionId}},
+        "position": { "x": 0.3, "y": 0.4 }
+      }
+
+settings:
+  timeout: 0
+  keepAliveInterval: 0

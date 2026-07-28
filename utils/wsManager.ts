@@ -16,7 +16,6 @@ export default class WsManager {
 
       console.log(`Client connected: ${clientId}`);
 
-      // Send welcome message with client ID
       ws.send(
         JSON.stringify({
           type: "connected",

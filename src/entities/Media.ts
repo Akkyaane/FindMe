@@ -4,7 +4,6 @@ import {
   Column,
   BaseEntity,
   OneToOne,
-  JoinColumn,
   AfterRemove,
 } from "typeorm";
 import Question from "./Question";

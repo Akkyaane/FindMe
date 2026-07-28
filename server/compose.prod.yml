@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres
+    restart: always
+    environment:
+      POSTGRES_USER: findme
+      POSTGRES_PASSWORD: findme
+      POSTGRES_DB: findme
+    networks:
+      - findme-network
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U findme -d findme"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ghcr.io/akkyaane/findme:latest
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: findme
+      DB_PASSWORD: findme
+      DB_NAME: findme
+    networks:
+      - findme-network
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  findme-network:
+    driver: bridge
+
+volumes:
+  pgdata:

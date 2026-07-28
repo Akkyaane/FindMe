@@ -6,8 +6,12 @@ import Questionnaire from "./entities/Questionnaire";
 import { Media } from "./entities/Media";
 
 export const AppDataSource = new DataSource({
-  type: "better-sqlite3",
-  database: "database.sqlite",
+  type: "postgres",
+  host: process.env.DB_HOST || "localhost",
+  port: parseInt(process.env.DB_PORT || "5432"),
+  username: process.env.DB_USER || "findme",
+  password: process.env.DB_PASSWORD || "findme",
+  database: process.env.DB_NAME || "findme",
   logging: true,
   synchronize: true,
   entities: [User, Questionnaire, Question, Media],

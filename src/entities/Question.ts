@@ -31,7 +31,7 @@ export default class Question extends BaseEntity {
   @MaxLength(200)
   content!: string;
 
-  @Column({ type: "simple-json", nullable: true })
+  @Column({ type: "jsonb", nullable: true })
   response!: { x: number; y: number }[] | null;
 
   @Column({ nullable: true })

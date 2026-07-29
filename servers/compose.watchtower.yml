@@ -11,6 +11,4 @@ services:
       WATCHTOWER_POLL_INTERVAL: 30
       # Supprime les anciennes images après mise à jour
       WATCHTOWER_CLEANUP: "true"
-      # Credentials ghcr.io (définir dans .env ou en variable d'environnement)
-      REPO_USER: ${GHCR_USER}
-      REPO_PASS: ${GHCR_TOKEN}
+

@@ -6,7 +6,7 @@ import { validate } from "class-validator";
 import { checkUser, CheckUserError } from "../middlewares/UserMiddleware";
 import jwt from "jsonwebtoken";
 import Cookies from "cookies";
-//test
+
 export default class UserController {
   private static generateToken(id: number) {
     return jwt.sign({ data: id }, process.env.JWT_SECRET || "secret", {
@@ -50,7 +50,7 @@ export default class UserController {
 
       await user.save();
 
-      return res.status(200).json({
+      return res.status(201).json({
         message: "L'utilisateur a été créé avec succès.",
       });
     } catch (error) {

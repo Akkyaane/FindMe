@@ -1,6 +1,7 @@
 node_modules
 database.sqlite
 dist
+servers/.env
 
 src/**/*.js
 src/**/*.js.map

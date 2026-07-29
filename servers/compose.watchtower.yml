@@ -1,0 +1,16 @@
+services:
+  watchtower:
+    image: containrrr/watchtower
+    restart: always
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      # Surveille uniquement les containers avec le label watchtower.enable=true
+      WATCHTOWER_LABEL_ENABLE: "true"
+      # Vérifie les mises à jour toutes les 30 secondes (adapté pour les tests)
+      WATCHTOWER_POLL_INTERVAL: 30
+      # Supprime les anciennes images après mise à jour
+      WATCHTOWER_CLEANUP: "true"
+      # Credentials ghcr.io (définir dans .env ou en variable d'environnement)
+      REPO_USER: ${GHCR_USER}
+      REPO_PASS: ${GHCR_TOKEN}

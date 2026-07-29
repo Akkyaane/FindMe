@@ -5,8 +5,6 @@ import Questionnaire from "../entities/Questionnaire";
 import Question from "../entities/Question";
 import Media from "../entities/Media";
 import type { Coordinates } from "../types/geometry";
-import Cookies from "cookies";
-import { checkUser } from "../middlewares/UserMiddleware";
 
 export default class QuestionnaireController {
   public async create(req: Request, res: Response) {
@@ -114,22 +112,13 @@ export default class QuestionnaireController {
       }
     }
 
-    const cookies = new Cookies(req, res);
-
-    const result = await checkUser(cookies.get("JWT Token"));
-
-    if (!result.success) {
-      return res.status(401).json({
-        message:
-          "Vous devez être connecté pour créer un questionnaire. Veuillez vous connecter.",
-      });
-    }
+    const user = req.user!;
 
     try {
       const transactionResult = await AppDataSource.transaction(async (manager) => {
         const questionnaire = manager.create(Questionnaire, {
           title,
-          createdBy: result.user,
+          createdBy: user,
         });
 
         const savedQuestionnaire = await manager.save(questionnaire);
@@ -152,7 +141,7 @@ export default class QuestionnaireController {
           const question = manager.create(Question, {
             content: q.content,
             response: q.response,
-            createdBy: result.user,
+            createdBy: user,
             questionnaire: savedQuestionnaire,
             media,
           });
@@ -195,23 +184,22 @@ export default class QuestionnaireController {
     try {
       const id = parseInt(req.params.id as string);
       if (isNaN(id)) {
-        return res.status(400).json({ message: "ID invalide" });
+        return res.status(400).json({ message: "L'identifiant est invalide. Veuillez réessayer." });
       }
       const questionnaire = await Questionnaire.findOne({
         where: { id },
         relations: { createdBy: true, questions: true },
       });
       if (!questionnaire) {
-        return res.status(404).json({ message: "Questionnaire introuvable" });
+        return res.status(404).json({ message: "Le questionnaire est introuvable. Veuillez réessayer." });
       }
       return res.status(200).json(questionnaire);
     } catch (error) {
-      const details = error instanceof Error ? error.message : String(error);
       return res
         .status(500)
         .json({
-          message: "Erreur lors de la récupération du questionnaire",
-          error: details,
+          message: "Une erreur est survenue lors de la récupération du questionnaire. Veuillez réessayer.",
+          error: error instanceof Error ? error.message : String(error),
         });
     }
   }
@@ -226,11 +214,15 @@ export default class QuestionnaireController {
 
       const questionnaire = await Questionnaire.findOne({
         where: { id },
-        relations: { questions: { media: true } },
+        relations: { createdBy: true, questions: { media: true } },
       });
 
       if (!questionnaire) {
         return res.status(404).json({ message: "Le questionnaire est introuvable. Veuillez réessayer." });
+      }
+
+      if (questionnaire.createdBy.id !== req.user!.id) {
+        return res.status(403).json({ message: "Vous n'êtes pas autorisé à supprimer ce questionnaire." });
       }
 
       const medias = questionnaire.questions.map((q) => q.media);

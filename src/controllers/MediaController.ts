@@ -14,7 +14,10 @@ export class MediaController {
 
       const questionId = parseInt(req.params.questionId as string);
 
-      const question = await Question.findOne({ where: { id: questionId } });
+      const question = await Question.findOne({
+        where: { id: questionId },
+        relations: { createdBy: true },
+      });
 
       if (!question) {
         await fs.promises
@@ -22,6 +25,14 @@ export class MediaController {
           .catch(() => undefined);
 
         return res.status(404).json({ message: "La question est introuvable. Veuillez réessayer." });
+      }
+
+      if (question.createdBy.id !== req.user!.id) {
+        await fs.promises
+          .unlink(path.join(process.cwd(), req.file.path))
+          .catch(() => undefined);
+
+        return res.status(403).json({ message: "Vous n'êtes pas autorisé à modifier cette question." });
       }
 
       const media = Media.create({

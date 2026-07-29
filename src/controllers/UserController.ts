@@ -3,7 +3,7 @@ import { QueryFailedError } from "typeorm";
 import User from "../entities/User";
 import bcrypt from "bcrypt";
 import { validate } from "class-validator";
-import { checkUser, CheckUserError } from "../middlewares/UserMiddleware";
+import { verifyToken, CheckUserError } from "../helpers/userHelper";
 import jwt from "jsonwebtoken";
 import Cookies from "cookies";
 
@@ -88,7 +88,7 @@ export default class UserController {
       const token = cookies.get("JWT Token");
 
       if (token) {
-        const result = await checkUser(token);
+        const result = await verifyToken(token);
 
         if (!result.success && result.error === CheckUserError.Unknown) {
           return res.status(500).json({
@@ -164,27 +164,20 @@ export default class UserController {
           .json({ message: "L'identifiant est invalide. Veuillez réessayer." });
       }
 
-      const cookies = new Cookies(req, res);
-
-      const result = await checkUser(cookies.get("JWT Token"));
-
-      if (!result.success) {
-        return res.status(401).json({
-          message:
-            "Vous devez être connecté pour supprimer votre compte. Veuillez vous connecter.",
-        });
-      } else if (result.user.id !== id) {
+      if (req.user!.id !== id) {
         return res.status(403).json({
           message: "Vous n'êtes pas autorisé à supprimer ce compte.",
         });
-      } else {
-        await result.user.remove();
-
-        return res.status(200).json({
-          message: "L'utilisateur a été supprimé avec succès.",
-          id: result.user.id,
-        });
       }
+
+      const deletedId = req.user!.id;
+
+      await req.user!.remove();
+
+      return res.status(200).json({
+        message: "L'utilisateur a été supprimé avec succès.",
+        id: deletedId,
+      });
     } catch (error) {
       console.error("delete:", error);
       return res.status(500).json({

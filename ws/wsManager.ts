@@ -56,7 +56,8 @@ export default class WsManager {
     try {
       message = JSON.parse(raw.toString());
     } catch {
-      this.sendError(socket, "Format de message invalide. Un JSON est attendu.");
+      this.sendError(socket, "Le format du message est invalide. Veuillez réessayer.");
+
       return;
     }
 
@@ -64,25 +65,31 @@ export default class WsManager {
       switch (message.type) {
         case "create":
           await this.handleCreate(socket, message);
+
           return;
         case "join":
           this.handleJoin(socket, message);
+
           return;
         case "start":
           await this.handleStart(socket, message);
+
           return;
         case "answer":
           this.handleAnswer(socket, message);
+
           return;
         case "leave":
           this.handleLeave(socket, message);
+
           return;
         default:
-          this.sendError(socket, "Type de message inconnu.");
+          this.sendError(socket, "Le type de message est inconnu. Veuillez réessayer.");
       }
     } catch (error) {
-      console.error("WebSocket message handling failed:", error);
-      this.sendError(socket, "Une erreur interne est survenue.");
+      console.error("handleMessage:", error);
+
+      this.sendError(socket, "Une erreur interne est survenue. Veuillez réessayer.");
     }
   }
 
@@ -98,7 +105,7 @@ export default class WsManager {
 
       if (game.players.length === 0) {
         this.games.delete(game.gameId);
-        
+
         continue;
       }
 
@@ -112,7 +119,7 @@ export default class WsManager {
           gameId: game.gameId,
           reason: "player_left",
         });
-        
+
         this.games.delete(game.gameId);
 
         continue;
@@ -122,7 +129,8 @@ export default class WsManager {
 
   private async handleCreate(socket: WebSocket, message: IncomingMessage): Promise<void> {
     if (typeof message.userId !== "number" || typeof message.questionnaireId !== "number") {
-      this.sendError(socket, "Un userId et un questionnaireId numériques sont obligatoires.");
+      this.sendError(socket, "Les identifiants de l'utilisateur et du questionnaire sont obligatoires.");
+
       return;
     }
 
@@ -130,6 +138,7 @@ export default class WsManager {
 
     if (!questionnaire) {
       this.sendError(socket, "Le questionnaire est introuvable.");
+
       return;
     }
 
@@ -153,24 +162,28 @@ export default class WsManager {
 
   private handleJoin(socket: WebSocket, message: IncomingMessage): void {
     if (typeof message.userId !== "number" || typeof message.gameId !== "string") {
-      this.sendError(socket, "Un userId numérique et un gameId sont obligatoires.");
+      this.sendError(socket, "Les identifiants de l'utilisateur et de la partie sont obligatoires.");
+
       return;
     }
 
     const game = this.games.get(message.gameId);
 
     if (!game) {
-      this.sendError(socket, "La partie est introuvable.");
+      this.sendError(socket, "La partie est introuvable. Veuillez réessayer.");
+
       return;
     }
 
     if (game.status !== "lobby") {
-      this.sendError(socket, "La partie a déjà commencé.");
+      this.sendError(socket, "La partie a déjà commencé. Vous ne pouvez pas la rejoindre.");
+
       return;
     }
 
     if (game.players.length >= 2) {
-      this.sendError(socket, "La partie est déjà complète.");
+      this.sendError(socket, "La partie est déjà complète. Vous ne pouvez pas la rejoindre.");
+
       return;
     }
 
@@ -186,29 +199,34 @@ export default class WsManager {
 
   private async handleStart(socket: WebSocket, message: IncomingMessage): Promise<void> {
     if (typeof message.userId !== "number" || typeof message.gameId !== "string") {
-      this.sendError(socket, "Un userId numérique et un gameId sont obligatoires.");
+      this.sendError(socket, "Les identifiants de l'utilisateur et de la partie sont obligatoires.");
+
       return;
     }
 
     const game = this.games.get(message.gameId);
 
     if (!game) {
-      this.sendError(socket, "La partie est introuvable.");
+      this.sendError(socket, "La partie est introuvable. Veuillez réessayer.");
+
       return;
     }
 
     if (game.hostUserId !== message.userId) {
       this.sendError(socket, "Seul l'hôte peut lancer la partie.");
+
       return;
     }
 
     if (game.status !== "lobby") {
-      this.sendError(socket, "La partie a déjà commencé.");
+      this.sendError(socket, "La partie a déjà commencé. Vous ne pouvez pas la relancer.");
+
       return;
     }
 
     if (game.players.length < 2) {
-      this.sendError(socket, "Il faut deux joueurs pour commencer la partie.");
+      this.sendError(socket, "Il faut au moins deux joueurs pour commencer la partie.");
+
       return;
     }
 
@@ -219,11 +237,14 @@ export default class WsManager {
 
     if (questions.length === 0) {
       this.sendError(socket, "Ce questionnaire ne contient aucune question.");
+
       return;
     }
 
     game.questions = questions;
+
     game.status = "in_progress";
+
     game.currentIndex = 0;
 
     this.broadcastQuestion(game);
@@ -235,19 +256,22 @@ export default class WsManager {
       typeof message.gameId !== "string" ||
       typeof message.questionId !== "number"
     ) {
-      this.sendError(socket, "Un userId, un gameId et un questionId sont obligatoires.");
+      this.sendError(socket, "Les identifiants de l'utilisateur, de la partie et de la question sont obligatoires.");
+
       return;
     }
 
     const game = this.games.get(message.gameId);
 
     if (!game) {
-      this.sendError(socket, "La partie est introuvable.");
+      this.sendError(socket, "La partie est introuvable. Veuillez réessayer.");
+
       return;
     }
 
     if (game.status !== "in_progress") {
       this.sendError(socket, "La partie n'est pas en cours.");
+
       return;
     }
 
@@ -255,6 +279,7 @@ export default class WsManager {
 
     if (!player) {
       this.sendError(socket, "Vous ne participez pas à cette partie.");
+
       return;
     }
 
@@ -262,11 +287,13 @@ export default class WsManager {
 
     if (!currentQuestion || currentQuestion.id !== message.questionId) {
       this.sendError(socket, "Ce n'est pas la question en cours.");
+
       return;
     }
 
     if (!this.isValidPosition(message.position)) {
       this.sendError(socket, "La position est invalide.");
+
       return;
     }
 
@@ -274,11 +301,13 @@ export default class WsManager {
 
     if (!questionAnswers) {
       this.sendError(socket, "Cette question n'attend pas de réponse.");
+
       return;
     }
 
     if (questionAnswers.has(message.userId)) {
       this.sendError(socket, "Vous avez déjà répondu à cette question.");
+
       return;
     }
 
@@ -297,21 +326,23 @@ export default class WsManager {
 
   private handleLeave(socket: WebSocket, message: IncomingMessage): void {
     if (typeof message.userId !== "number" || typeof message.gameId !== "string") {
-      this.sendError(socket, "Un userId numérique et un gameId sont obligatoires.");
+      this.sendError(socket, "Les identifiants de l'utilisateur et de la partie sont obligatoires.");
+      
       return;
     }
 
     const game = this.games.get(message.gameId);
 
     if (!game) {
-      this.sendError(socket, "La partie est introuvable.");
+      this.sendError(socket, "La partie est introuvable. Veuillez réessayer.");
+
       return;
     }
 
     const index = game.players.findIndex((player) => player.userId === message.userId);
 
     if (index === -1) {
-      this.sendError(socket, "Vous ne participez pas à cette partie.");
+      this.sendError(socket, "Vous ne participez pas à cette partie. Veuillez réessayer.");
       return;
     }
 
@@ -321,6 +352,7 @@ export default class WsManager {
 
     if (game.players.length === 0) {
       this.games.delete(game.gameId);
+      
       return;
     }
 
@@ -328,11 +360,13 @@ export default class WsManager {
 
     if (game.status === "in_progress") {
       game.status = "finished";
+
       this.broadcast(game, {
         type: "game_over",
         gameId: game.gameId,
         reason: "player_left",
       });
+
       this.games.delete(game.gameId);
     }
   }
@@ -374,11 +408,13 @@ export default class WsManager {
 
     if (game.currentIndex < game.questions.length) {
       this.broadcastQuestion(game);
+
       return;
     }
 
     game.status = "finished";
     this.broadcast(game, { type: "game_over", gameId: game.gameId });
+    
     this.games.delete(game.gameId);
   }
 

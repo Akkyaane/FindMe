@@ -1,27 +1,30 @@
 info:
   name: deleteQuestionnaire
   type: http
-  seq: 4
+  seq: 2
 
 http:
   method: DELETE
-  url: http://localhost:3000/questionnaires/1
+  url: http://localhost:3000/questionnaires/delete/{{questionnaireId}}
+  body:
+    type: none
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        test("Message de suppression", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("supprimé");
+        });
 
 settings:
   encodeUrl: true
   timeout: 0
   followRedirects: true
   maxRedirects: 5
-
-runtime:
-  scripts:
-    - type: tests
-      code: |-
-        test("Status 200", function() {
-          expect(res.status).to.equal(200);
-        });
-
-        test("Message de confirmation", function() {
-          expect(res.body.message).to.equal("Questionnaire supprimé avec succès");
-        });

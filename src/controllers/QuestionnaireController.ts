@@ -3,9 +3,10 @@ import { validate } from "class-validator";
 import { AppDataSource } from "../datasource";
 import Questionnaire from "../entities/Questionnaire";
 import Question from "../entities/Question";
-import User from "../entities/User";
 import Media from "../entities/Media";
 import type { Coordinates } from "../types/geometry";
+import Cookies from "cookies";
+import { checkUser } from "../middlewares/UserMiddleware";
 
 export default class QuestionnaireController {
   public async create(req: Request, res: Response) {
@@ -113,23 +114,22 @@ export default class QuestionnaireController {
       }
     }
 
-    const user = await User.findOneBy({
-      id: parseInt(req.params.userId as string),
-    });
+    const cookies = new Cookies(req, res);
 
-    if (!user) {
-      return res
-        .status(404)
-        .json({
-          message: "L'utilisateur est introuvable. Veuillez réessayer.",
-        });
+    const result = await checkUser(cookies.get("JWT Token"));
+
+    if (!result.success) {
+      return res.status(401).json({
+        message:
+          "Vous devez être connecté pour créer un questionnaire. Veuillez vous connecter.",
+      });
     }
 
     try {
-      const result = await AppDataSource.transaction(async (manager) => {
+      const transactionResult = await AppDataSource.transaction(async (manager) => {
         const questionnaire = manager.create(Questionnaire, {
           title,
-          createdBy: user,
+          createdBy: result.user,
         });
 
         const savedQuestionnaire = await manager.save(questionnaire);
@@ -152,7 +152,7 @@ export default class QuestionnaireController {
           const question = manager.create(Question, {
             content: q.content,
             response: q.response,
-            createdBy: user,
+            createdBy: result.user,
             questionnaire: savedQuestionnaire,
             media,
           });
@@ -163,7 +163,7 @@ export default class QuestionnaireController {
         return { ...savedQuestionnaire, questions: savedQuestions };
       });
 
-      return res.status(201).json(result);
+      return res.status(201).json(transactionResult);
     } catch (error) {
       return res.status(500).json({
         message:

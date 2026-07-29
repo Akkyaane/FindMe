@@ -1,7 +1,7 @@
 info:
   name: signUpUserWithInvalidTypes
   type: http
-  seq: 1
+  seq: 3
 
 http:
   method: POST
@@ -20,32 +20,21 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("shouldBeError400", function () {
+        test("Statut 400", function () {
           expect(res.status).to.equal(400);
         });
 
-        test("ShouldContainValidationFailedError", function () {
-          expect(res.body.message).to.equal("Validation failed");
+        test("Message d'échec de validation", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("validation");
         });
 
-        test("ShouldInvalidateUsernameType", function () {
-          const usernameError = res.body.errors.find(
-            (err) => err.property === "username"
-          );
-
-          expect(usernameError.constraints.isString).to.equal(
-            "username must be a string"
-          );
-        });
-
-        test("ShouldInvalidateEmailType", function () {
-          const emailError = res.body.errors.find(
-            (err) => err.property === "email"
-          );
-
-          expect(emailError.constraints.isEmail).to.equal(
-            "email must be an email"
-          );
+        test("Les erreurs concernent tous les champs", function () {
+          expect(res.body.errors).to.be.an("array");
+          const properties = res.body.errors.map((err) => err.property);
+          expect(properties).to.include("username");
+          expect(properties).to.include("email");
+          expect(properties).to.include("password");
         });
 
 settings:

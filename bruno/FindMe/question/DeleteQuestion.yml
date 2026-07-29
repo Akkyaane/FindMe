@@ -1,12 +1,27 @@
 info:
   name: DeleteQuestion
   type: http
-  seq: 3
+  seq: 2
 
 http:
   method: DELETE
-  url: http://localhost:3000/questions/7
+  url: http://localhost:3000/questions/delete/{{questionId}}
+  body:
+    type: none
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut 200", function () {
+          expect(res.status).to.equal(200);
+        });
+
+        test("Message de suppression", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("supprimée");
+        });
 
 settings:
   encodeUrl: true

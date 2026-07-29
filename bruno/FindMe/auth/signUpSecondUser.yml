@@ -1,0 +1,44 @@
+info:
+  name: signUpSecondUser
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: http://localhost:3000/users/signup
+  body:
+    type: json
+    data: |-
+      {
+        "username": "jdoe2",
+        "email": "john.doe2@exemple.com",
+        "password": "$t#3q15LelurA2aP"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Statut 201", function () {
+          expect(res.status).to.equal(201);
+        });
+
+        test("Message de succès", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("succès");
+        });
+
+        test("L'identifiant de l'utilisateur 2 est retourné", function () {
+          expect(res.body.id).to.exist;
+        });
+
+        if (res.body && res.body.id) {
+          bru.setVar("userId2", res.body.id);
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

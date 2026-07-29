@@ -1,11 +1,11 @@
 info:
   name: signInUser
   type: http
-  seq: 1
+  seq: 4
 
 http:
   method: POST
-  url: http://localhost:3000/users/signIn
+  url: http://localhost:3000/users/signin
   body:
     type: json
     data: |-
@@ -19,17 +19,22 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("Status 200", function() {
+        test("Statut 200", function () {
           expect(res.status).to.equal(200);
         });
 
-        test("Réponse contient id", function() {
-          expect(res.body.id).to.exist;
+        test("Message de connexion", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("connecté");
         });
 
-        test("Réponse contient email", function() {
-          expect(res.body.email).to.exist;
+        test("Un identifiant est retourné", function () {
+          expect(res.body.id).to.exist;
         });
+        
+        if (res.body && res.body.id) {
+          bru.setVar("userId", res.body.id);
+        }
 
 settings:
   encodeUrl: true

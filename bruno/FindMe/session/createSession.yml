@@ -10,8 +10,8 @@ websocket:
     data: |-
       {
         "type": "create",
-        "userId": 1,
-        "questionnaireId": 1
+        "userId": {{userId}},
+        "questionnaireId": {{questionnaireId}}
       }
 
 settings:

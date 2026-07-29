@@ -2,9 +2,10 @@ import { Request, Response } from "express";
 import { validate } from "class-validator";
 import Question from "../entities/Question";
 import Questionnaire from "../entities/Questionnaire";
-import User from "../entities/User";
 import Media from "../entities/Media";
 import type { Coordinates } from "../types/geometry";
+import Cookies from "cookies";
+import { checkUser } from "../middlewares/UserMiddleware";
 
 export default class QuestionController {
   public async create(req: Request, res: Response) {
@@ -41,11 +42,17 @@ export default class QuestionController {
         return res.status(400).json({ message: "Chaque coordonnée doit avoir des propriétés x et y numériques. Veuillez vérifier les informations fournies." });
       }
 
-      const user = await User.findOneBy({ id: parseInt(req.params.userId as string) });
+      const cookies = new Cookies(req, res);
 
-      if (!user) {
-        return res.status(404).json({ message: "L'utilisateur est introuvable. Veuillez réessayer." });
+      const result = await checkUser(cookies.get("JWT Token"));
+
+      if (!result.success) {
+        return res.status(401).json({
+          message: "Vous devez être connecté pour créer une question. Veuillez vous connecter.",
+        });
       }
+
+      const user = result.user;
 
       const questionnaireId = parseInt(req.body.questionnaireId as string);
 
@@ -88,12 +95,12 @@ export default class QuestionController {
 
       const savedQuestion = await Question.save(question);
 
-      const result = await Question.findOne({
+      const saved = await Question.findOne({
         where: { id: savedQuestion.id },
         relations: { createdBy: true },
       });
 
-      return res.status(201).json(result);
+      return res.status(201).json(saved);
     } catch (error) {
       const details = error instanceof Error ? error.message : String(error);
       return res.status(500).json({

@@ -52,6 +52,7 @@ export default class UserController {
 
       return res.status(201).json({
         message: "L'utilisateur a été créé avec succès.",
+        id: user.id,
       });
     } catch (error) {
       if (
@@ -99,6 +100,7 @@ export default class UserController {
         if (result.success && result.user.email === email) {
           return res.status(200).json({
             message: `Vous êtes déjà connecté en tant que ${result.user.username}.`,
+            id: result.user.id,
           });
         }
       }
@@ -124,6 +126,7 @@ export default class UserController {
 
       return res.status(200).json({
         message: `Vous êtes connecté en tant que ${user.username}.`,
+        id: user.id,
       });
     } catch (error) {
       console.error("signIn:", error);
@@ -177,9 +180,10 @@ export default class UserController {
       } else {
         await result.user.remove();
 
-        return res
-          .status(200)
-          .json({ message: "L'utilisateur a été supprimé avec succès." });
+        return res.status(200).json({
+          message: "L'utilisateur a été supprimé avec succès.",
+          id: result.user.id,
+        });
       }
     } catch (error) {
       console.error("delete:", error);

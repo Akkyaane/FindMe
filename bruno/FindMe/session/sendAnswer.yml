@@ -10,7 +10,7 @@ websocket:
     data: |-
       {
         "type": "answer",
-        "userId": 1,
+        "userId": {{userId}},
         "gameId": "{{gameId}}",
         "questionId": {{questionId}},
         "position": { "x": 0.3, "y": 0.4 }

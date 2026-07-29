@@ -10,7 +10,7 @@ websocket:
     data: |-
       {
         "type": "join",
-        "userId": 2,
+        "userId": {{userId2}},
         "gameId": "{{gameId}}"
       }
 

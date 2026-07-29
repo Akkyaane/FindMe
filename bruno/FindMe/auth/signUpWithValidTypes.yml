@@ -20,17 +20,22 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("Status 201", function() {
+        test("Statut 201", function () {
           expect(res.status).to.equal(201);
         });
 
-        test("Réponse contient id", function() {
+        test("Message de succès", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("succès");
+        });
+
+        test("Un identifiant est retourné", function () {
           expect(res.body.id).to.exist;
         });
 
-        test("Réponse contient content", function() {
-          expect(res.body.content).to.exist;
-        });
+        if (res.body && res.body.id) {
+          bru.setVar("userId", res.body.id);
+        }
 
 settings:
   encodeUrl: true

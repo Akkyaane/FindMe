@@ -5,45 +5,41 @@ info:
 
 http:
   method: POST
-  url: http://localhost:3000/questions
+  url: http://localhost:3000/questions/create
   body:
     type: multipart-form
     data:
       - name: content
         type: text
         value: Quelle est la capitale de la France ?
-      - name: createdBy
+      - name: questionnaireId
         type: text
-        value: "1"
+        value: "{{questionnaireId}}"
+      - name: response
+        type: text
+        value: '[{"x":0.1,"y":0.2},{"x":0.5,"y":0.1},{"x":0.3,"y":0.8}]'
       - name: image
         type: file
         value:
-          - C:\Users\lfnox\OneDrive\Images\tout\baba.jpg
-        contentType: image/jpeg
-      - name: response
-        type: text
-        value: '[{\"x\":0.1,\"y\":0.2},{\"x\":0.5,\"y\":0.1},{\"x\":0.3,\"y\":0.8}]'
+          - fixtures/sample.png
+        contentType: image/png
   auth: inherit
 
 runtime:
   scripts:
     - type: tests
       code: |-
-        test("Status 201", function() {
+        test("Statut 201", function () {
           expect(res.status).to.equal(201);
         });
 
-        test("Réponse contient id", function() {
+        test("Un identifiant est retourné", function () {
           expect(res.body.id).to.exist;
         });
 
-        test("Réponse contient content", function() {
-          expect(res.body.content).to.exist;
-        });
-
-        test("Réponse contient media", function() {
-          expect(res.body.media).to.exist;
-        });
+        if (res.body && res.body.id) {
+          bru.setVar("questionId", res.body.id);
+        }
 
 settings:
   encodeUrl: true

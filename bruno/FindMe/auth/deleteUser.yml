@@ -1,23 +1,30 @@
 info:
   name: deleteUser
   type: http
-  seq: 1
+  seq: 5
 
 http:
   method: DELETE
-  url: http://localhost:3000/delete/1
+  url: http://localhost:3000/users/delete/{{userId}}
+  body:
+    type: none
   auth: inherit
 
 runtime:
   scripts:
     - type: tests
       code: |-
-        test("Status 200", function() {
+        test("Statut 200", function () {
           expect(res.status).to.equal(200);
         });
 
-        test("Message de confirmation", function() {
-          expect(res.body.message).to.equal("Utilisateur supprimé avec succès");
+        test("Message de suppression", function () {
+          expect(res.body.message).to.exist;
+          expect(res.body.message).to.include("supprimé");
+        });
+
+        test("L'identifiant supprimé est retourné", function () {
+          expect(res.body.id).to.exist;
         });
 
 settings:

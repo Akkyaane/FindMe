@@ -1,0 +1,19 @@
+info:
+  name: joinSession
+  type: websocket
+  seq: 2
+
+websocket:
+  url: ws://localhost:3000
+  message:
+    type: json
+    data: |-
+      {
+        "type": "join",
+        "userId": 2,
+        "gameId": "{{gameId}}"
+      }
+
+settings:
+  timeout: 0
+  keepAliveInterval: 0

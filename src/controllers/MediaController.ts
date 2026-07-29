@@ -1,29 +1,27 @@
 import { Request, Response } from "express";
+import { validate } from "class-validator";
 import fs from "fs";
 import path from "path";
-import { Media } from "../entities/Media";
+import Media from "../entities/Media";
 import Question from "../entities/Question";
-//test passage ci 
+
 export class MediaController {
-  static async upload(req: Request, res: Response) {
+  public async upload(req: Request, res: Response) {
     try {
       if (!req.file) {
-        return res.status(400).json({ message: "Aucun fichier fourni" });
+        return res.status(400).json({ message: "Aucun fichier n'a été fourni. Veuillez en fournir un." });
       }
 
       const questionId = parseInt(req.params.questionId as string);
+
       const question = await Question.findOne({ where: { id: questionId } });
 
       if (!question) {
-        fs.unlinkSync(path.join(process.cwd(), req.file.path));
-        return res.status(404).json({ message: "Question introuvable" });
-      }
+        await fs.promises
+          .unlink(path.join(process.cwd(), req.file.path))
+          .catch(() => undefined);
 
-      const existing = await Media.findOne({ where: { question: { id: questionId } } });
-      if (existing) {
-        const oldFile = path.join(process.cwd(), existing.path);
-        if (fs.existsSync(oldFile)) fs.unlinkSync(oldFile);
-        await Media.delete(existing.id);
+        return res.status(404).json({ message: "La question est introuvable. Veuillez réessayer." });
       }
 
       const media = Media.create({
@@ -32,41 +30,32 @@ export class MediaController {
         path: req.file.path,
         mimetype: req.file.mimetype,
         size: req.file.size,
-        question,
       });
 
-      const result = await Media.save(media);
-      return res.status(201).json(result);
-    } catch (error) {
-      const details = error instanceof Error ? error.message : String(error);
-      return res.status(500).json({
-        message: "Erreur lors de l'upload de l'image",
-        error: details,
-      });
-    }
-  }
+      const errors = await validate(media);
 
-  static async deleteMedia(req: Request, res: Response) {
-    try {
-      const id = parseInt(req.params.id as string);
-      const media = await Media.findOne({ where: { id } });
+      if (errors.length > 0) {
+        await media.removeFile();
 
-      if (!media) {
-        return res.status(404).json({ message: "Média introuvable" });
+        return res.status(400).json({
+          message: "La validation a échoué. Veuillez vérifier les informations fournies.",
+          errors,
+        });
       }
 
-      const filepath = path.join(process.cwd(), media.path);
-      if (fs.existsSync(filepath)) {
-        fs.unlinkSync(filepath);
-      }
+      const oldMedia = question.media;
 
-      await Media.delete(id);
-      return res.status(200).json({ message: "Média supprimé avec succès" });
+      question.media = media;
+
+      await question.save();
+
+      await oldMedia.remove();
+
+      return res.status(201).json(media);
     } catch (error) {
-      const details = error instanceof Error ? error.message : String(error);
       return res.status(500).json({
-        message: "Erreur lors de la suppression du média",
-        error: details,
+        message: "Une erreur est survenue lors de l'upload de l'image. Veuillez réessayer.",
+        error: error instanceof Error ? error.message : String(error),
       });
     }
   }

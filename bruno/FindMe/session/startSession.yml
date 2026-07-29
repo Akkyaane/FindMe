@@ -1,0 +1,19 @@
+info:
+  name: startSession
+  type: websocket
+  seq: 3
+
+websocket:
+  url: ws://localhost:3000
+  message:
+    type: json
+    data: |-
+      {
+        "type": "start",
+        "userId": 1,
+        "gameId": "{{gameId}}"
+      }
+
+settings:
+  timeout: 0
+  keepAliveInterval: 0

@@ -16,11 +16,13 @@ export default class UserController {
 
   public async signUp(req: Request, res: Response) {
     try {
-      const user = new User();
-
-      user.username = req.body.username;
-      user.email = req.body.email;
-      user.password = req.body.password;
+      const user = User.create(
+        {
+          username: req.body.username,
+          email: req.body.email,
+          password: req.body.password,
+        }
+      );
 
       const errors = await validate(user);
 

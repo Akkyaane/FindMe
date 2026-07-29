@@ -15,25 +15,29 @@ const ALLOWED_MIMETYPES = ["image/jpeg", "image/png", "image/webp"];
 const fileFilter = (
   _req: Request,
   file: Express.Multer.File,
-  cb: multer.FileFilterCallback
+  cb: multer.FileFilterCallback,
 ) => {
   if (ALLOWED_MIMETYPES.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error("Type de fichier non supporté. Formats acceptés : JPEG, PNG, WEBP"));
+    cb(
+      new Error(
+        "Le type de fichier n'est pas supporté. Formats acceptés : JPEG, PNG, WEBP",
+      ),
+    );
   }
 };
 
 export const upload = multer({
   storage: multer.memoryStorage(),
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, 
+  limits: { fileSize: 5 * 1024 * 1024 },
 });
 
 export const resizeImage = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   if (!req.file) {
     next();
@@ -42,6 +46,7 @@ export const resizeImage = async (
 
   try {
     const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
+
     const filepath = path.join(UPLOAD_DIR, filename);
 
     await sharp(req.file.buffer)
@@ -53,8 +58,11 @@ export const resizeImage = async (
       .toFile(filepath);
 
     req.file.filename = filename;
+
     req.file.path = path.join("uploads", filename);
+
     req.file.mimetype = "image/webp";
+
     req.file.size = fs.statSync(filepath).size;
 
     next();
@@ -66,7 +74,7 @@ export const resizeImage = async (
 export const resizeImages = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
     next();
@@ -76,6 +84,7 @@ export const resizeImages = async (
   try {
     for (const file of req.files as Express.Multer.File[]) {
       const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}.webp`;
+
       const filepath = path.join(UPLOAD_DIR, filename);
 
       await sharp(file.buffer)
@@ -84,8 +93,11 @@ export const resizeImages = async (
         .toFile(filepath);
 
       file.filename = filename;
+
       file.path = path.join("uploads", filename);
+
       file.mimetype = "image/webp";
+
       file.size = fs.statSync(filepath).size;
     }
     next();

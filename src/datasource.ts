@@ -3,7 +3,7 @@ import { DataSource } from "typeorm";
 import User from "./entities/User";
 import Questionnaire from "./entities/Questionnaire";
 import Question from "./entities/Question";
-import { Media } from "./entities/Media";
+import Media from "./entities/Media";
 
 export const AppDataSource = new DataSource({
   type: "postgres",

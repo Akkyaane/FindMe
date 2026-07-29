@@ -13,15 +13,16 @@ import {
   MaxLength,
   MinLength,
 } from "class-validator";
+import type { Coordinates } from "../types/geometry";
 import Questionnaire from "./Questionnaire";
-import { Media } from "./Media";
+import Media from "./Media";
 
 @Entity()
 export default class Question extends BaseEntity {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @ManyToOne(() => User)
+  @ManyToOne(() => User, { nullable: false, onDelete: "RESTRICT" })
   @JoinColumn({ name: "createdBy" })
   createdBy!: User;
 
@@ -31,17 +32,16 @@ export default class Question extends BaseEntity {
   @MaxLength(200)
   content!: string;
 
-  @Column({ type: "jsonb", nullable: true })
-  response!: { x: number; y: number }[] | null;
+  @Column({ type: "jsonb" })
+  response!: Coordinates[];
 
-  @Column({ nullable: true })
-  image!: string;
-
-  @ManyToOne(() => Questionnaire)
-  @JoinColumn({ name: "questionnaire" })
+  @ManyToOne(() => Questionnaire, (questionnaire) => questionnaire.questions, {
+    nullable: false,
+  })
+  @JoinColumn({ name: "questionnaireId" })
   questionnaire!: Questionnaire;
 
-  @OneToOne(() => Media, (media) => media.question, { nullable: true, eager: true, cascade: true })
+  @OneToOne(() => Media, (media) => media.question, { eager: true, cascade: true })
   @JoinColumn({ name: "mediaId" })
-  media!: Media | null;
+  media!: Media;
 }

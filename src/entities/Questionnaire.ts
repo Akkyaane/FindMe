@@ -8,7 +8,7 @@ import {
   OneToMany,
   JoinColumn,
 } from "typeorm";
-import { IsDate, IsString } from "class-validator";
+import { IsString, MaxLength, MinLength } from "class-validator";
 import User from "./User";
 import Question from "./Question";
 
@@ -19,13 +19,14 @@ export default class Questionnaire extends BaseEntity {
 
   @Column()
   @IsString()
+  @MinLength(4)
+  @MaxLength(100)
   title!: string;
 
   @CreateDateColumn()
-  @IsDate()
   createdAt!: Date;
 
-  @ManyToOne(() => User)
+  @ManyToOne(() => User, { nullable: false, onDelete: "RESTRICT" })
   @JoinColumn({ name: "createdBy" })
   createdBy!: User;
 

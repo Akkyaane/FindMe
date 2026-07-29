@@ -21,13 +21,15 @@ const ws = new WebSocket.Server({ server });
 
 new WsManager(ws);
 
+server.listen(port, () => {
+  console.log(`Server running on http://localhost:${port} (ws://localhost:${port})`);
+});
+
 AppDataSource.initialize()
   .then(() => {
     console.log("Database initialized");
-    server.listen(port, () => {
-      console.log(`WebSocket server running on ws://localhost:${port}`);
-    });
   })
   .catch((error) => {
-    console.error("Database initialization failed", error);
+    console.error("Database initialization failed:", error);
+    process.exit(1);
   });

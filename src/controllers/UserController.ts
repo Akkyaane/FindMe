@@ -50,7 +50,7 @@ export default class UserController {
 
       await user.save();
 
-      return res.status(201).json({
+      return res.status(200).json({
         message: "L'utilisateur a été créé avec succès.",
       });
     } catch (error) {

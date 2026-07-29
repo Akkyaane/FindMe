@@ -24,12 +24,8 @@ runtime:
           expect(res.status).to.equal(201);
         });
 
-        test("Réponse contient id", function() {
-          expect(res.body.id).to.exist;
-        });
-
-        test("Réponse contient content", function() {
-          expect(res.body.content).to.exist;
+        test("Réponse contient message", function() {
+          expect(res.body.message).to.exist;
         });
 
 settings:

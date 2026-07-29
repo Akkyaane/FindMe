@@ -44,17 +44,17 @@ jobs:
           DB_USER: findme
           DB_PASSWORD: findme
           DB_NAME: findme
-        run: npm run dev &
+        run: npm run dev > /tmp/api.log 2>&1 &
 
       - name: Attendre que l'API soit prête
         run: |
           echo "Attente du démarrage de l'API..."
-          timeout 60 bash -c '
-            until curl -sf --max-time 3 http://localhost:3000 > /dev/null 2>&1; do
+          timeout 90 bash -c '
+            until nc -z localhost 3000 2>/dev/null; do
               echo "API pas encore prête, nouvelle tentative dans 3s..."
               sleep 3
             done
-          '
+          ' || (echo "=== LOGS API ===" && cat /tmp/api.log && exit 1)
           echo "API prête !"
 
       - name: Installer Bruno CLI

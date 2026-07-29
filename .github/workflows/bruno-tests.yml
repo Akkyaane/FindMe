@@ -1,0 +1,35 @@
+name: Bruno Tests
+
+on:
+  push:
+    branches:
+      - '**'
+
+jobs:
+  bruno-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      - name: Démarrer l'API et la base de données
+        run: docker compose -f server/compose.yml up -d db api
+
+      - name: Attendre que l'API soit prête
+        run: |
+          echo "Attente du démarrage de l'API..."
+          timeout 90 bash -c '
+            until curl -sf --max-time 3 http://localhost:3000/users > /dev/null 2>&1 || \
+                  curl -sf --max-time 3 http://localhost:3000 > /dev/null 2>&1; do
+              echo "API pas encore prête, nouvelle tentative dans 3s..."
+              sleep 3
+            done
+          ' || (docker compose -f server/compose.yml logs api && exit 1)
+
+      - name: Installer Bruno CLI
+        run: npm install -g @usebruno/cli
+
+      - name: Exécuter le test signUpWithValidTypes
+        working-directory: bruno/FindMe
+        run: bru run "auth/signUpWithValidTypes.yml"

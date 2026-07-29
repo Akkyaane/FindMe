@@ -18,13 +18,13 @@ http:
       - name: images
         type: file
         value:
-          - fixtures/sample.png
-        contentType: image/png
+          - fixtures/sample.webp
+        contentType: image/webp
       - name: images
         type: file
         value:
-          - fixtures/sample.png
-        contentType: image/png
+          - fixtures/sample.webp
+        contentType: image/webp
   auth: inherit
 
 runtime:

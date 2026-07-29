@@ -21,8 +21,8 @@ http:
       - name: image
         type: file
         value:
-          - fixtures/sample.png
-        contentType: image/png
+          - fixtures/sample.webp
+        contentType: image/webp
   auth: inherit
 
 runtime:

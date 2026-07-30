@@ -1,11 +1,11 @@
 info:
-  name: deleteQuestionnaire
+  name: deleteUser
   type: http
   seq: 2
 
 http:
   method: DELETE
-  url: http://localhost:3000/questionnaires/delete/{{questionnaireId}}
+  url: http://localhost:3000/users/delete/{{userId}}
   body:
     type: none
   auth: inherit
@@ -21,6 +21,10 @@ runtime:
         test("Message de suppression", function () {
           expect(res.body.message).to.exist;
           expect(res.body.message).to.include("supprimé");
+        });
+
+        test("L'identifiant supprimé est retourné", function () {
+          expect(res.body.id).to.exist;
         });
 
 settings:

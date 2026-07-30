@@ -5,7 +5,7 @@ RUN npm install
 
 FROM base AS dev
 COPY src src
-COPY utils utils
+COPY ws ws
 COPY tsconfig.json tsconfig.json
 EXPOSE 3000
 CMD npm run dev
@@ -13,7 +13,7 @@ CMD npm run dev
 
 FROM base AS builder
 COPY src src
-COPY utils utils
+COPY ws ws
 COPY tsconfig.json tsconfig.json
 COPY tsconfig.build.json tsconfig.build.json
 RUN npm run build

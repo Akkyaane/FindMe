@@ -4,8 +4,6 @@ import Question from "../entities/Question";
 import Questionnaire from "../entities/Questionnaire";
 import Media from "../entities/Media";
 import type { Coordinates } from "../types/geometry";
-import Cookies from "cookies";
-import { checkUser } from "../middlewares/UserMiddleware";
 
 export default class QuestionController {
   public async create(req: Request, res: Response) {
@@ -42,17 +40,7 @@ export default class QuestionController {
         return res.status(400).json({ message: "Chaque coordonnée doit avoir des propriétés x et y numériques. Veuillez vérifier les informations fournies." });
       }
 
-      const cookies = new Cookies(req, res);
-
-      const result = await checkUser(cookies.get("JWT Token"));
-
-      if (!result.success) {
-        return res.status(401).json({
-          message: "Vous devez être connecté pour créer une question. Veuillez vous connecter.",
-        });
-      }
-
-      const user = result.user;
+      const user = req.user!;
 
       const questionnaireId = parseInt(req.body.questionnaireId as string);
 
@@ -114,10 +102,17 @@ export default class QuestionController {
     try {
       const id = parseInt(req.params.id as string);
 
-      const question = await Question.findOne({ where: { id } });
+      const question = await Question.findOne({
+        where: { id },
+        relations: { createdBy: true },
+      });
 
       if (!question) {
         return res.status(404).json({ message: "La question est introuvable. Veuillez réessayer." });
+      }
+
+      if (question.createdBy.id !== req.user!.id) {
+        return res.status(403).json({ message: "Vous n'êtes pas autorisé à supprimer cette question." });
       }
 
       const media = question.media;

@@ -1,11 +1,11 @@
 info:
-  name: signOutUser
+  name: deleteQuestionnaire
   type: http
-  seq: 6
+  seq: 1
 
 http:
-  method: POST
-  url: http://localhost:3000/users/signout
+  method: DELETE
+  url: http://localhost:3000/questionnaires/delete/{{questionnaireId}}
   body:
     type: none
   auth: inherit
@@ -18,9 +18,9 @@ runtime:
           expect(res.status).to.equal(200);
         });
 
-        test("Message de déconnexion", function () {
+        test("Message de suppression", function () {
           expect(res.body.message).to.exist;
-          expect(res.body.message).to.include("déconnecté");
+          expect(res.body.message).to.include("supprimé");
         });
 
 settings:

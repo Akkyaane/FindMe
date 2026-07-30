@@ -3,7 +3,7 @@ import routes from "./routes";
 import { AppDataSource } from "./datasource";
 import { createServer } from "http";
 import WebSocket from "ws";
-import WsManager from "../utils/wsManager";
+import WsManager from "../ws/wsManager";
 
 const app = express();
 

@@ -15,5 +15,8 @@
     "noUncheckedSideEffectImports": true,
     "skipLibCheck": true
   },
+  "ts-node": {
+    "files": true
+  },
   "include": ["src/**/*"]
 }
